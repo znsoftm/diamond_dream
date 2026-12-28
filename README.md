@@ -35,3 +35,8 @@ lib/
 test/          引擎、关卡目录、组件测试
 android/       Android 工程（包名 com.maclaw.diamond_dream）
 ```
+
+## 发布与签名
+
+自动发版见 `.github/workflows/android-release.yml`，签名与 secrets 说明见 [docs/SIGNING.md](docs/SIGNING.md)。
+App 通过 GitHub Releases 检查并下载更新（仓库为 public）。

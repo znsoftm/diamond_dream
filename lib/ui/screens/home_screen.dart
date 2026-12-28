@@ -6,6 +6,7 @@ import '../../services/audio_service.dart';
 import '../../services/progress_store.dart';
 import '../../theme/gem_style.dart';
 import '../widgets/common.dart';
+import '../widgets/update_dialog.dart';
 import 'backdrop_screen.dart';
 import 'level_select_screen.dart';
 
@@ -103,6 +104,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           Navigator.of(context).push(MaterialPageRoute<void>(
                             builder: (_) => const BackdropScreen(),
                           ));
+                        },
+                      ),
+                      _NavChip(
+                        icon: Icons.system_update_rounded,
+                        label: '检查更新',
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          UpdateDialog.show(context);
                         },
                       ),
                       _ToggleChip(

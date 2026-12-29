@@ -42,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final total = store.totalStars;
     return Scaffold(
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const Backdrop(),
           const Motes(count: 24),

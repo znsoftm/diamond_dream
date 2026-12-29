@@ -133,6 +133,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
     final names = LevelCatalog.chapterNames;
     return Scaffold(
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const Backdrop(),
           const Motes(count: 14),

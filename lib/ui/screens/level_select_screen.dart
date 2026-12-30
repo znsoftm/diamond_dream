@@ -254,21 +254,35 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
           style: const TextStyle(color: AppColors.textSoft, fontSize: 12),
         ),
         const SizedBox(height: 10),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 5,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.82,
-          ),
-          itemCount: levels.length,
-          itemBuilder: (_, i) => _LevelTile(
-            level: levels[i],
-            onTap: () => _open(levels[i]),
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // Tiles stay phone-sized no matter how wide the window is: on a
+            // landscape screen the old fixed 5 columns produced ~150 dp bricks
+            // with a tiny number in the middle. More columns keep the tile
+            // small and let the number/stars grow with it.
+            const spacing = 10.0;
+            final width = constraints.maxWidth;
+            final cols =
+                ((width + spacing) / (58 + spacing)).floor().clamp(5, 10);
+            final tileW = (width - spacing * (cols - 1)) / cols;
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                mainAxisSpacing: spacing,
+                crossAxisSpacing: spacing,
+                childAspectRatio: 0.88,
+              ),
+              itemCount: levels.length,
+              itemBuilder: (_, i) => _LevelTile(
+                level: levels[i],
+                width: tileW,
+                onTap: () => _open(levels[i]),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 6),
       ],
@@ -327,16 +341,18 @@ class _Header extends StatelessWidget {
 }
 
 class _LevelTile extends StatelessWidget {
-  const _LevelTile({required this.level, required this.onTap});
+  const _LevelTile({required this.level, required this.onTap, this.width = 62});
 
   final LevelDef level;
   final VoidCallback onTap;
+  final double width;
 
   @override
   Widget build(BuildContext context) {
     final store = ProgressStore.instance;
     final unlocked = level.id <= store.unlocked;
     final stars = store.starsOf(level.id);
+    final scale = (width / 62).clamp(0.8, 1.7);
     return GestureDetector(
       onTap: unlocked ? onTap : null,
       child: AnimatedContainer(
@@ -353,7 +369,7 @@ class _LevelTile extends StatelessWidget {
                   end: Alignment.bottomRight,
                   colors: [Color(0xFF2A2158), Color(0xFF1E1744)],
                 ),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular((14 * scale).clamp(10.0, 20.0)),
           border: Border.all(
             color: unlocked
                 ? AppColors.gold.withValues(alpha: stars > 0 ? 0.75 : 0.4)
@@ -374,8 +390,8 @@ class _LevelTile extends StatelessWidget {
             if (unlocked)
               Text(
                 '${level.id}',
-                style: const TextStyle(
-                  fontSize: 22,
+                style: TextStyle(
+                  fontSize: 26 * scale,
                   fontWeight: FontWeight.w900,
                   color: Colors.white,
                 ),
@@ -384,7 +400,7 @@ class _LevelTile extends StatelessWidget {
               Icon(
                 Icons.lock_rounded,
                 color: AppColors.textSoft.withValues(alpha: 0.75),
-                size: 20,
+                size: 20 * scale,
               ),
             const SizedBox(height: 4),
             Row(
@@ -393,7 +409,7 @@ class _LevelTile extends StatelessWidget {
                 final filled = i < stars;
                 return Icon(
                   filled ? Icons.star_rounded : Icons.star_border_rounded,
-                  size: 11,
+                  size: 14 * scale,
                   color: filled
                       ? AppColors.gold
                       : AppColors.textSoft.withValues(alpha: 0.4),

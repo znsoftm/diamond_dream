@@ -68,5 +68,19 @@ void main() {
     // The chapter tabs row spans the whole width as well.
     final tabRow = tester.getSize(find.byType(ListView).first);
     expect(tabRow.width, moreOrLessEquals(screen.width, epsilon: 0.5));
+
+    // Level tiles must not balloon on a wide screen: phone-sized tiles with
+    // a number that is readable relative to the tile.
+    final tileNumber = find.descendant(
+      of: find.byType(GridView).first,
+      matching: find.text('1'),
+    );
+    expect(tileNumber, findsOneWidget);
+    final tile = tester.getSize(
+      find.ancestor(of: tileNumber, matching: find.byType(AnimatedContainer)).first,
+    );
+    expect(tile.width, lessThanOrEqualTo(95));
+    final number = tester.widget<Text>(tileNumber);
+    expect(number.style!.fontSize!, greaterThanOrEqualTo(24));
   });
 }

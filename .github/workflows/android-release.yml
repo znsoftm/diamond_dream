@@ -127,10 +127,6 @@ jobs:
     name: iOS release (unsigned)
     needs: resolve
     runs-on: macos-latest
-    # macOS 运行器在本账号经常排不到（排队后会被取消），因此 iOS/macOS 作业
-    # 设为尽力而为：失败或取消都不阻止 Android/Windows 制品发布 Release。
-    continue-on-error: true
-    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -175,8 +171,6 @@ jobs:
     name: macOS release
     needs: resolve
     runs-on: macos-latest
-    continue-on-error: true
-    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -254,9 +248,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [resolve, android, ios, macos, windows]
-    # 只要 Android 与 Windows 制品成功就发布；iOS/macOS 在 macOS 运行器不可用时
-    # 会被取消，不再阻塞发布（它们的制品缺失时在说明里注明）。
-    if: always() && needs.resolve.outputs.publish == 'true' && needs.android.result == 'success' && needs.windows.result == 'success'
+    if: needs.resolve.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -285,7 +277,6 @@ jobs:
             - **iOS**：`diamond_dream-${{ needs.resolve.outputs.tag }}-ios-unsigned.ipa`（未签名，需自签或 TestFlight 签名后安装）
             - **macOS**：`diamond_dream-${{ needs.resolve.outputs.tag }}-macos.zip`（解开即 .app）
             - **Windows**：`diamond_dream-${{ needs.resolve.outputs.tag }}-windows.zip`（解压运行 exe）
-            - iOS / macOS 制品在 macOS 运行器可用时一并附带；运行器排不到时仅发布 Android 与 Windows。
 
             更新说明：修复横屏下封面页 / 关卡选择页内容偏左、右侧留白的问题，横竖屏均铺满居中；选关页一屏列出全部章节关卡。
           files: |

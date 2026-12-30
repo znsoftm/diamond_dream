@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:diamond_dream/services/progress_store.dart';
-import 'package:diamond_dream/ui/screens/home_screen.dart';
+import 'package:diamond_dream/ui/screens/glass_home.dart';
 import 'package:diamond_dream/ui/screens/level_select_screen.dart';
 import 'package:diamond_dream/ui/widgets/common.dart';
 
@@ -23,7 +23,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     ProgressStore.instance.reset();
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(const MaterialApp(home: GlassHomeScreen()));
     await settle(tester);
 
     final screen = physical / dpr;
@@ -46,7 +46,7 @@ void main() {
     final screen = physical / dpr;
 
     ProgressStore.instance.reset();
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(const MaterialApp(home: GlassHomeScreen()));
     await settle(tester);
 
     var backdrop = tester.getSize(find.byType(Backdrop));

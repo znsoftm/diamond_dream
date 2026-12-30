@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'services/audio_service.dart';
 import 'services/progress_store.dart';
 import 'theme/gem_style.dart';
-import 'ui/screens/home_screen.dart';
+import 'ui/screens/glass_home.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,7 +43,7 @@ class DiamondDreamApp extends StatelessWidget {
           displayColor: Colors.white,
         ),
       ),
-      home: const HomeScreen(),
+      home: const GlassHomeScreen(),
     );
   }
 }

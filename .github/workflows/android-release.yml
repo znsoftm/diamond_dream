@@ -1,9 +1,7 @@
-name: Multi-Platform Release (Android / iOS / macOS / Windows)
+name: Android Release APK
 
 on:
   push:
-    branches:
-      - main
     tags:
       - "v*"
   workflow_dispatch:
@@ -16,17 +14,10 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
-  resolve:
-    name: Resolve version
+  build-release-apk:
+    name: Build & Release APK
     runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.release.outputs.tag }}
-      publish: ${{ steps.release.outputs.publish }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,20 +35,7 @@ jobs:
               ;;
           esac
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_REF_TYPE" = "tag" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            echo "publish=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "publish=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "Release tag: $TAG (publish=$([ "$GITHUB_REF_TYPE" = "tag" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && echo true || echo false))"
-
-  android:
-    name: Android release APK
-    needs: resolve
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+          echo "Release tag: $TAG"
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -113,173 +91,13 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp build/app/outputs/flutter-apk/app-release.apk "diamond_dream-${{ needs.resolve.outputs.tag }}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "diamond_dream-${{ steps.release.outputs.tag }}.apk"
           ls -l diamond_dream-*.apk
-
-      - name: Upload Android artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-apk
-          path: diamond_dream-${{ needs.resolve.outputs.tag }}.apk
-          if-no-files-found: error
-
-  ios:
-    name: iOS release (unsigned)
-    needs: resolve
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Flutter pub get
-        run: flutter pub get
-
-      - name: Test
-        run: flutter test
-
-      - name: Build iOS (no codesign)
-        run: flutter build ios --release --no-codesign
-
-      - name: Package unsigned ipa
-        run: |
-          set -e
-          cd build/ios/iphoneos
-          rm -rf Payload
-          mkdir Payload
-          cp -R Runner.app Payload/Runner.app
-          zip -qry "../../../diamond_dream-${{ needs.resolve.outputs.tag }}-ios-unsigned.ipa" Payload
-          cd ../../..
-          ditto -c -k --keepParent build/ios/iphoneos/Runner.app "diamond_dream-${{ needs.resolve.outputs.tag }}-ios-Runner.app.zip"
-          ls -lh diamond_dream-*-ios*
-
-      - name: Upload iOS artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-ipa
-          path: |
-            diamond_dream-${{ needs.resolve.outputs.tag }}-ios-unsigned.ipa
-            diamond_dream-${{ needs.resolve.outputs.tag }}-ios-Runner.app.zip
-          if-no-files-found: error
-
-  macos:
-    name: macOS release
-    needs: resolve
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Flutter pub get
-        run: flutter pub get
-
-      - name: Test
-        run: flutter test
-
-      - name: Build macOS
-        run: flutter build macos --release
-
-      - name: Package macOS app
-        run: |
-          set -e
-          APP=$(find build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -1)
-          test -n "$APP"
-          echo "App: $APP"
-          ditto -c -k --keepParent "$APP" "diamond_dream-${{ needs.resolve.outputs.tag }}-macos.zip"
-          ls -lh diamond_dream-*-macos.zip
-
-      - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-app
-          path: diamond_dream-${{ needs.resolve.outputs.tag }}-macos.zip
-          if-no-files-found: error
-
-  windows:
-    name: Windows release
-    needs: resolve
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
-      - name: Flutter pub get
-        run: flutter pub get
-
-      - name: Test
-        run: flutter test
-
-      - name: Build Windows
-        run: flutter build windows --release
-
-      - name: Package Windows build
-        shell: pwsh
-        run: |
-          $dir = "build/windows/x64/runner/Release"
-          if (-not (Test-Path $dir)) { throw "Windows build output not found: $dir" }
-          $zip = "diamond_dream-${{ needs.resolve.outputs.tag }}-windows.zip"
-          Compress-Archive -Path "$dir/*" -DestinationPath $zip -Force
-          Get-Item $zip | Format-Table Name, Length
-
-      - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-build
-          path: diamond_dream-${{ needs.resolve.outputs.tag }}-windows.zip
-          if-no-files-found: error
-
-  release:
-    name: Publish GitHub Release
-    needs: [resolve, android, ios, macos, windows]
-    if: needs.resolve.outputs.publish == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist
-
-      - name: List release assets
-        run: find dist -type f | sort
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ needs.resolve.outputs.tag }}
-          name: "钻石迷情 ${{ needs.resolve.outputs.tag }}"
+          tag_name: ${{ steps.release.outputs.tag }}
+          name: "钻石迷情 ${{ steps.release.outputs.tag }}"
           generate_release_notes: true
-          body: |
-            ## 钻石迷情 ${{ needs.resolve.outputs.tag }}
-
-            本次发布自动构建多平台安装包：
-
-            - **Android**：`diamond_dream-${{ needs.resolve.outputs.tag }}.apk`（正式签名）
-            - **iOS**：`diamond_dream-${{ needs.resolve.outputs.tag }}-ios-unsigned.ipa`（未签名，需自签或 TestFlight 签名后安装）
-            - **macOS**：`diamond_dream-${{ needs.resolve.outputs.tag }}-macos.zip`（解开即 .app）
-            - **Windows**：`diamond_dream-${{ needs.resolve.outputs.tag }}-windows.zip`（解压运行 exe）
-
-            更新说明：修复横屏下封面页 / 关卡选择页内容偏左、右侧留白的问题，横竖屏均铺满居中；选关页一屏列出全部章节关卡。
-          files: |
-            dist/**/*.apk
-            dist/**/*.ipa
-            dist/**/*.zip
+          files: diamond_dream-${{ steps.release.outputs.tag }}.apk

@@ -77,6 +77,7 @@ class _GameScreenState extends State<GameScreen> with TickerProviderStateMixin {
     final level = widget.level;
     return Scaffold(
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const Backdrop(),
           const Motes(count: 12),

@@ -16,6 +16,7 @@ class BackdropScreen extends StatelessWidget {
     final store = ProgressStore.instance;
     return Scaffold(
       body: Stack(
+        fit: StackFit.expand,
         children: [
           const Backdrop(),
           const Motes(count: 18),

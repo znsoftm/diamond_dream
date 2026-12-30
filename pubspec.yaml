@@ -1,7 +1,7 @@
 name: diamond_dream
 description: "钻石迷情 Diamond Crush — 豪华 3D 质感宝石三消（Flutter，手机/平板自适应，100 关）"
 publish_to: 'none'
-version: 1.0.2+3
+version: 1.0.1+2
 
 environment:
   sdk: ^3.14.4
